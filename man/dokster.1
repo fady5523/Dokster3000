@@ -1,0 +1,222 @@
+.\" SPDX-License-Identifier: AGPL-3.0-or-later
+.TH DOKSTER 1 "2026-06-06" "0.2.0" "User Commands"
+.SH NAME
+dokster \- serve a folder of Markdown files as a wiki
+.SH SYNOPSIS
+.B dokster
+[\fIoptions\fR] [\fIroot_path\fR]
+.SH DESCRIPTION
+Dokster3000 is a high-performance, standalone wiki server that serves a folder
+of Markdown files with live-reload, wikilinks, and fuzzy search. It is a
+single binary with no runtime dependencies.
+.PP
+The default content root is the current working directory. Pass a
+positional argument to serve a different directory. The server binds to
+.B 0.0.0.0:3000
+by default, so it is reachable from the local network. Open
+.B http://localhost:3000
+(or
+.B http://<your-ip>:3000
+from another device on the same network) in a browser once it is
+running. To restrict to loopback only, use
+.B \-\-host 127.0.0.1 .
+.PP
+.SH OPTIONS
+.TP
+.B \-p, \-\-port \fIn\fR
+Listen on port \fIn\fR (default: 3000).
+.TP
+.B \-\-host \fIaddr\fR
+Bind to address \fIaddr\fR (default:
+.BR 0.0.0.0 ,
+serves the local network). Use
+.B 127.0.0.1
+to restrict to loopback.
+.TP
+.B \-w, \-\-whitelist
+Use whitelist mode instead of the default blacklist mode.
+.TP
+.B \-c, \-\-config \fIfile\fR
+Override the ignore/include file location.
+.TP
+.B \-\-no\-watch
+Disable the inotify file watcher (no live reload).
+.TP
+.B \-h, \-\-help
+Print help and exit.
+.TP
+.B \-V, \-\-version
+Print version and exit.
+.SH FILES
+.TP
+.I root/.doksterignore
+Default blacklist file. Each line is a glob pattern.
+In blacklist mode, paths matching any pattern are hidden.
+.TP
+.I root/.doksterinclude
+Whitelist file (use
+.B \-\-whitelist
+on the command line to activate it).
+Only paths matching its patterns are shown. The file must contain at
+least one pattern.
+.SH PATTERN SYNTAX
+Patterns are gitignore-style globs:
+.TP
+.B *
+Matches a single path component (no
+.BR / ).
+.TP
+.B **
+Matches zero or more path components. Only honored at the start or end
+of a pattern.
+.TP
+.B ?
+Matches a single character.
+.TP
+.B !
+Negation prefix. Reverses the effect of a previous matching pattern.
+In blacklist mode,
+.B !build/readme.md
+re-includes a file hidden by
+.BR build/** .
+In whitelist mode,
+.B !private/**
+hides files that would otherwise be shown.
+Later patterns override earlier ones.
+.PP
+.B Blacklist mode
+(default) is similar to gitignore: a bare name with no
+.B /
+matches at any level. So
+.B build
+matches
+.BR build ", " sub/build ", and " a/b/build .
+A pattern containing
+.B /
+is anchored to the root:
+.B sub/build
+matches only
+.BR sub/build ,
+not
+.BR a/sub/build .
+A leading
+.B /
+anchors the pattern to the content root:
+.B /build
+matches the root-level
+.B build
+directory and everything under it.
+A trailing
+.B /
+marks the pattern as directory-only: it matches directory
+entries but not regular files at that name. To match everything
+inside a directory, use
+.BR /** ,
+e.g.
+.B private/**
+matches all files under private/.
+.PP
+.B Whitelist mode
+is strict and anchored to the root:
+.B a.md
+matches only
+.BR a.md .
+To match at any depth, prefix with
+.BR **/
+, e.g.
+.B **/a.md
+matches
+.B a.md
+anywhere.
+.B sub/a.md
+matches the literal path only.
+.SH EXAMPLES
+Serve the current working directory on the default port:
+.PP
+.RS
+.nf
+$ dokster
+.fi
+.RE
+.PP
+Serve a specific folder on port 8080:
+.PP
+.RS
+.nf
+$ dokster \-\-port 8080 ~/notes
+.fi
+.RE
+.PP
+Restrict to loopback (no LAN access):
+.PP
+.RS
+.nf
+$ dokster \-\-host 127.0.0.1 ~/private-notes
+.fi
+.RE
+.PP
+Run in whitelist mode (only files matching
+.B .doksterinclude
+are visible):
+.PP
+.RS
+.nf
+$ dokster \-\-whitelist ~/projects/wiki
+.fi
+.RE
+.PP
+Example
+.B .doksterignore
+with negation:
+.PP
+.RS
+.nf
+# Hide everything under build/ except readme.md
+build/**
+!build/readme.md
+
+# Hide all .md files except index
+*.md
+!index.md
+.fi
+.RE
+.PP
+Example
+.B .doksterinclude
+with negation:
+.PP
+.RS
+.nf
+# Show everything under public/ except drafts
+public/**
+!public/drafts/**
+.fi
+.RE
+.PP
+Install to
+.B ~/.local/bin
+:
+.PP
+.RS
+.nf
+$ ./install.sh
+$ export PATH=$HOME/.local/bin:$PATH
+$ dokster ~/notes
+.fi
+.RE
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+Usage error (bad flag, invalid port, conflicting options, whitelist
+mode without a config file, port already in use).
+.TP
+.B 2
+Root path does not exist or is not a directory.
+.SH SEE ALSO
+.BR inotify (7)
+.BR markdown (7)
+.SH AUTHORS
+Fady Awny.

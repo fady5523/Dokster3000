@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# ==========================================================================
+# Dokster filter file examples
+# ==========================================================================
+#
+# Two files control visibility:
+#
+#   .doksterignore   — blacklist mode (default): paths matching any pattern
+#                      are hidden.
+#
+#   .doksterinclude  — whitelist mode (--whitelist flag): ONLY paths matching
+#                      at least one pattern are shown. The file must exist
+#                      and contain at least one non-comment pattern.
+#
+# Pattern syntax (common to both files):
+#   #           line comment
+#   *           matches any chars within one path component (no crossing /)
+#   **          matches any chars across directories
+#   ?           matches exactly one character
+#   !           negation: re-include (blacklist) or re-hide (whitelist) a path
+#   /           path separator
+#   trailing /  match ONLY directory entries (NOT files inside)
+#   leading /   anchor pattern to the root directory
+#   bare name   matches at any depth (e.g. "build" matches ./build and ./sub/build)
+#
+# IMPORTANT: A trailing / matches only the directory entry itself, not the
+# files inside it. To match everything inside a directory, use /**:
+#
+#   private/       hides the directory ENTRY named "private"
+#   private/**     hides all files and subdirs inside "private"
+#
+# ==========================================================================
+
+# --- Blacklist examples (.doksterignore) ---
+
+# Editor swap files
+*.swp
+*.swo
+*~
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Large generated files
+large.md
+rapid.md
+
+# Negation: hide everything under build/ except build/readme.md
+build/**
+!build/readme.md
+
+# Negation: hide all .md files except index and changelog
+*.md
+!index.md
+!changelog.md

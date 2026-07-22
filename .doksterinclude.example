@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# ==========================================================================
+# Dokster whitelist include file
+# ==========================================================================
+#
+# Rename this file to ".doksterinclude" and run dokster with --whitelist.
+# ONLY files matching at least one pattern below will be visible.
+#
+# IMPORTANT: A trailing / matches only the directory ENTRY itself, not the
+# files inside it. To match everything inside a directory, use /**:
+#
+#   private/       shows the directory ENTRY named "private"
+#   private/**     shows all files and subdirs inside "private"
+#
+# Pattern syntax is the same as .doksterignore (see that file for details).
+# ==========================================================================
+
+# Show specific pages
+index.md
+getting-started.md
+
+# Show everything under public/ recursively
+public/**
+
+# Show everything under docs/ EXCEPT docs/drafts/
+docs/**
+!docs/drafts/**
+
+# Show a deeply nested page
+notes/latest/release.md
