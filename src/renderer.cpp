@@ -2,9 +2,8 @@
 
 #include "renderer.hpp"
 #include "md4c-html.h"
-// #include <iostream>
 #include <algorithm>
-#include <regex>
+#include <cctype>
 
 namespace dokster {
     void process_output(const MD_CHAR* text, MD_SIZE size, void* userdata) {
@@ -14,6 +13,7 @@ namespace dokster {
 
     std::string url_encode(const std::string& s) {
         std::string out;
+        out.reserve(s.size());
         for (char c : s) {
             if (c == ' ') {
                 out += "%20";
@@ -24,41 +24,94 @@ namespace dokster {
         return out;
     }
 
-    std::string resolve_wikilinks(std::string content) {
-        std::regex wikilink_regex("\\[\\[([^\\]]+)\\]\\]");
-        std::string result = content;
-        auto words_begin = std::sregex_iterator(content.begin(), content.end(), wikilink_regex);
-        auto words_end = std::sregex_iterator();
-
-        std::string processed;
-        size_t last_pos = 0;
-        for (std::sregex_iterator i = words_begin; i != words_end; ++i) {
-            std::smatch match = *i;
-            processed += content.substr(last_pos, match.position() - last_pos);
-            std::string link_name = match[1].str();
-            processed += "<a href=\"/" + url_encode(link_name) + "\">" + link_name + "</a>";
-            last_pos = match.position() + match.length();
+    std::string resolve_wikilinks(const std::string& content) {
+        if (content.find("[[") == std::string::npos) {
+            return content;
         }
-        processed += content.substr(last_pos);
-        return processed;
+
+        std::string result;
+        result.reserve(content.size());
+        size_t last = 0;
+
+        while (true) {
+            auto open = content.find("[[", last);
+            if (open == std::string::npos) break;
+
+            auto close = content.find("]]", open + 2);
+            if (close == std::string::npos) break;
+
+            result.append(content, last, open - last);
+            result += "<a href=\"/";
+            for (size_t i = open + 2; i < close; ++i) {
+                if (content[i] == ' ') result += "%20";
+                else result += content[i];
+            }
+            result += "\">";
+            result.append(content, open + 2, close - open - 2);
+            result += "</a>";
+
+            last = close + 2;
+        }
+
+        result.append(content, last, content.size() - last);
+        return result;
     }
 
-    std::string add_heading_anchors(std::string html) {
-        std::regex heading_regex("<h([1-6])>([^<]+)</h\\1>");
-        std::string result;
-        size_t last_pos = 0;
-        for (auto it = std::sregex_iterator(html.begin(), html.end(), heading_regex);
-             it != std::sregex_iterator(); ++it) {
-            std::smatch m = *it;
-            result += html.substr(last_pos, m.position() - last_pos);
-            std::string id = m[2].str();
-            std::transform(id.begin(), id.end(), id.begin(),
-                [](unsigned char c){ return std::tolower(c); });
-            std::replace(id.begin(), id.end(), ' ', '-');
-            result += "<h" + m[1].str() + " id=\"" + id + "\">" + m[2].str() + "</h" + m[1].str() + ">";
-            last_pos = m.position() + m.length();
+    std::string add_heading_anchors(const std::string& html) {
+        if (html.find("<h") == std::string::npos) {
+            return html;
         }
-        result += html.substr(last_pos);
+
+        std::string result;
+        result.reserve(html.size());
+        size_t last = 0;
+
+        while (true) {
+            auto open = html.find("<h", last);
+            if (open == std::string::npos) break;
+            if (open + 3 >= html.size()) break;
+
+            char level = html[open + 2];
+            if (level < '1' || level > '6') {
+                last = open + 1;
+                continue;
+            }
+            if (html[open + 3] != '>') {
+                last = open + 1;
+                continue;
+            }
+
+            std::string close_tag = "</h";
+            close_tag += level;
+            close_tag += ">";
+
+            auto close = html.find(close_tag, open + 4);
+            if (close == std::string::npos) {
+                last = open + 1;
+                continue;
+            }
+
+            std::string text = html.substr(open + 4, close - open - 4);
+            std::string id = text;
+            std::transform(id.begin(), id.end(), id.begin(),
+                [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
+            std::replace(id.begin(), id.end(), ' ', '-');
+
+            result.append(html, last, open - last);
+            result += "<h";
+            result += level;
+            result += " id=\"";
+            result += id;
+            result += "\">";
+            result += text;
+            result += "</h";
+            result += level;
+            result += ">";
+
+            last = close + close_tag.size();
+        }
+
+        result.append(html, last, html.size() - last);
         return result;
     }
 

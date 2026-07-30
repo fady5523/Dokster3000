@@ -67,6 +67,11 @@ target_compile_definitions(dokster PRIVATE UWS_NO_ZLIB LIBUS_NO_SSL)
 install(TARGETS dokster RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES man/dokster.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1 OPTIONAL)
 
+# Benchmarks
+add_executable(bench_renderer tests/bench_renderer.cpp src/renderer.cpp)
+target_link_libraries(bench_renderer PRIVATE md4c md4c-html)
+target_include_directories(bench_renderer PRIVATE src)
+
 # Tests
 enable_testing()
 
